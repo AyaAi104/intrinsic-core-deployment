@@ -1,0 +1,4 @@
+interface:
+  display_name: "Intrinsic-Core-Deployment"
+  short_description: "Deploy and verify Intrinsic Core and OMTS on Ubuntu"
+  default_prompt: "Use $intrinsic-core-deployment to deploy Lab BB-01 in simulation on this Ubuntu host and verify one Gazebo load/unload cycle."
