@@ -69,6 +69,54 @@ An already staged copy can bypass export. Reuse it after the same file checks. U
 
 ## 2. Build and install the bundles
 
+### Restore perception with one command
+
+After deploying the target local simulation and [confirming the current cycle has finished](switch-workcells.md#2-capture-the-current-state-and-confirm-it-is-idle), use the bundled [perception restore helper](../scripts/restore-perception.py). It checks the target config and live robot, installs missing model DataAssets from local bundles, repairs a service that crashed on missing models, waits for its listener and ready endpoint, and registers the target stock estimator if missing. For CNC, [persist the verified estimator ID in the application YAML](cnc-omts-simulation.md#register-and-persist-the-cnc-workpiece-estimator) first.
+
+```bash
+python3 "$HOME/.codex/skills/intrinsic-core-deployment/scripts/restore-perception.py" lab_bb_01
+```
+
+For the default CNC cell, pass `omts` in place of `lab_bb_01`. The example uses the installed skill path. For another workspace root, pass `--root /path/to/Intrinsic` or set `INTRINSIC_ROOT`. The helper uses the local Core API, Gazebo CLI, and K3s. Its completion message confirms the registry and service. If a bundle is unavailable or the helper reports another startup error, use the matching manual steps below.
+
+### Check installed assets and local bundles
+
+Use this check before building on a fresh setup and again after deploying or switching the workcell. The asset list reports the current registry, and the bundle check follows Bazel output symlinks. A switch can remove registry entries while the local bundles remain available. If the registry query fails, diagnose the endpoint and retry the query before deciding which IDs are missing.
+
+```bash
+ROOT="${ROOT:-${INTRINSIC_ROOT:-/data/Intrinsic}}"
+cd "$ROOT/src/intrinsic-omts"
+model_pkg=intrinsic_perception/intrinsic/perception/service/nvidia_pose_estimator
+bundle_dir="$PWD/bazel-bin/external/intrinsic-core+/$model_pkg"
+
+if asset_ids=$(timeout 15s inctl asset list --address=localhost:17080 \
+    --asset_types=data --output_type=id); then
+  for model in foundationpose foundationstereo sam3; do
+    id="ai.intrinsic.nvidia_pose_estimator.${model}_models"
+    if rg -Fxq "$id" <<< "$asset_ids"; then
+      printf 'Installed %s\n' "$id"
+    else
+      printf 'Missing %s\n' "$id"
+    fi
+  done
+else
+  printf 'Asset registry query failed\n' >&2
+fi
+
+for model in foundationpose foundationstereo sam3; do
+  bundle="$bundle_dir/${model}_model_data_asset.bundle.tar"
+  if test -r "$bundle"; then
+    readlink -e "$bundle" && ls -lhL "$bundle"
+  else
+    printf 'Bundle unavailable %s\n' "$bundle"
+  fi
+done
+```
+
+### Build unavailable bundles
+
+Use the build only for required bundles that are unavailable. When all required bundles are readable, proceed to local installation.
+
 The pinned OMTS `.bazelrc` enables `download_weights` and `build_full_image`. Bazel downloads FoundationPose and FoundationStereo ONNX dependencies from URLs with hashes in `src/intrinsic-core/bazel/non_module_deps.bzl`. SAM 3 ONNX files are read from `NVIDIA_POSE_ESTIMATOR_MODELS_DIR`. The pinned weight sources and SHA-256 values were:
 
 | File | SHA-256 | Source |
@@ -84,18 +132,18 @@ bazel build --repo_env=NVIDIA_POSE_ESTIMATOR_MODELS_DIR="$models_dir" \
   "@intrinsic-core//$model_pkg:sam3_model_data_asset"
 ```
 
-Expected output is a successful build and three readable `.bundle.tar` paths. Two were symlinks into Bazel output in the original run. Resolve the links before deciding whether the bundles are available. The observed uploads were about 125.9 MB of FoundationPose networks, 330.5 MB for FoundationStereo, and a SAM 3 bundle around 3.3 GiB. Verify upload completion and registry IDs in the next checkpoint.
+Expect a successful build and readable `.bundle.tar` paths for the selected targets. The observed uploads were about 125.9 MB of FoundationPose networks, 330.5 MB for FoundationStereo, and a SAM 3 bundle around 3.3 GiB.
+
+### Register missing model assets from local bundles
+
+Use the `bundle_dir` identified above. For each missing registry ID, install the corresponding bundle in the order shown. Keep any installed version that matches the target. `TMPDIR` directs client-side temporary bytes away from `/tmp`. Check space for the client uploads and the cluster's own storage, including the large SAM 3 package.
 
 ```bash
-bundle_dir="$ROOT/src/intrinsic-omts/bazel-bin/external/intrinsic-core+/$model_pkg"
-for model in foundationpose foundationstereo sam3; do
-  bundle="$bundle_dir/${model}_model_data_asset.bundle.tar"
-  readlink -e "$bundle" && ls -lhL "$bundle"
-done
 mkdir -p "$ROOT/omts-distfiles/deploy-tmp"
+df -h "$ROOT" /var/lib/rancher/k3s
 ```
 
-Install sequentially. `TMPDIR` directs client-side temporary bytes away from `/tmp`. Also check the cluster's own `/var` storage before sending the large SAM 3 bundle. Complete and verify each command before starting the next.
+Complete and verify each selected install before starting the next.
 
 ```bash
 TMPDIR="$ROOT/omts-distfiles/deploy-tmp" inctl asset install --address=localhost:17080 \
@@ -121,7 +169,7 @@ Each command must finish with `Finished installing` and all three IDs must appea
 
 ## 3. Bind model assets and wait for the service listener
 
-Deploy the [fresh Lab BB-01 solution](fresh-deployment.md#6-install-model-assets-then-build-and-deploy-lab-bb-01) before this section. Inspect the service the solution created. A service created before its assets may remain in `CrashLoopBackOff`, with `NOT_FOUND` naming a model. Recreate that instance after the three asset IDs are verified. If the intended versions are already bound, keep the instance and verify its listener. Use the `add` command alone if the deployed solution provides the service asset and its instance is absent. For a recreation, confirm deletion before issuing `add`.
+Use this after deploying the intended workcell and verifying all three model IDs in the current registry. Inspect the service the solution created. A service created before its assets may remain in `CrashLoopBackOff`, with `NOT_FOUND` naming a model. Recreate that instance after the three asset IDs are verified. If the intended versions are already bound, keep the instance and verify its listener. Use the `add` command alone if the deployed solution provides the service asset and its instance is absent. For a recreation, confirm deletion before issuing `add`.
 
 ```bash
 inctl service delete --address=localhost:17080 nvidia_pose_estimator_service
@@ -151,7 +199,13 @@ sudo cat "$pose_log" \
   | rg 'All model files|depth_source:|NOT_FOUND|Warming up|Building TensorRT engine|warmup|Server listening|encountered an issue|Out of memory'
 ```
 
-Accept stable `1/1 Running` and zero new restarts alongside the application readiness markers. The pod can report `1/1` before GPU warmup completes. Look for successful FoundationPose and SAM 3 warmup, `Staged resident warmup completed`, and a gRPC listen port. `DEPTH_SOURCE_HARDWARE` in Lab BB-01 means direct sensor depth, so startup skips the FoundationStereo engine. First startup took 355.7477 seconds on the original RTX 3090. While waiting for the listener, check the current log, engine file growth and GPU activity at intervals.
+Accept stable `1/1 Running` and zero new restarts alongside the application readiness markers. The Pod can report `1/1` before GPU warmup completes. Look for successful FoundationPose and SAM 3 warmup, `Staged resident warmup completed`, and `Server listening` on the reported gRPC port. Check that the Service has a ready endpoint on that port. The Lab BB-01 `DEPTH_SOURCE_HARDWARE` setup uses direct sensor depth and skips the FoundationStereo engine warmup. Its bundle remains part of the configured model asset set. First startup took 355.7477 seconds on the original RTX 3090. While waiting for the listener, check the current log, engine file growth and GPU activity at intervals.
+
+```bash
+sudo k3s kubectl --request-timeout=8s -n app-resources get endpointslices \
+  -l kubernetes.io/service-name=rs-nvidia-pose-estimator-service \
+  -o 'custom-columns=NAME:.metadata.name,READY:.endpoints[*].conditions.ready,PORT:.ports[*].port'
+```
 
 ```bash
 sudo k3s kubectl -n app-resources get pod rs-nvidia-pose-estimator-service-0 -o wide
@@ -173,7 +227,7 @@ Use the actual port if a later runtime reports a different one. TCP proof establ
 
 ## 4. Register the workpiece and test the camera
 
-From `"$ROOT/src/intrinsic-omts"`, register the cuboid estimator used by the Lab BB-01 YAML. This command associates the installed scene object's CAD data and the text prompt, then saves a new DataAsset. The `Training Job` log messages describe this registration workflow. The build may still fetch missing Bazel dependencies on a new host.
+From `"$ROOT/src/intrinsic-omts"`, check the asset list for the estimator ID used by the active app config. If Lab BB-01's `ai.intrinsic.raw_stock_2x3x5_estimator_text` is missing, register it after its scene-object CAD is installed. This command associates the CAD data and the `cuboid` text prompt, then saves a new DataAsset. The `Training Job` log messages describe this registration workflow. The build may fetch missing Bazel dependencies on a new host.
 
 ```bash
 bazel run @intrinsic-core//intrinsic_perception/intrinsic/perception/service/ioc_train_service/tools:register_using_ioc_train_service -- \

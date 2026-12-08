@@ -67,7 +67,7 @@ Wait for solution deployment and resource readiness. Capture dependency, build, 
 
 1. Query the deployed robot asset and Gazebo models again. For OMTS use `inctl asset instance get ur_module --view basic --address=localhost:17080` and `GZ_PARTITION=intrinsic_sim timeout 8s gz model --list`. The app's `cell:` log line reports its YAML, so use live resources to confirm the actual scene. For another workcell use the robot instance and distinctive objects identified in step 1.
 2. Compare the post-switch asset list with the requirements of the new scene. The pinned deployment update clears and repopulates the runtime resource database from the deployable application. A stop also clears runtime assets. Manually installed model bundles and registered pose estimators may need restoration. Reuse the original local artifacts and restore the missing assets.
-3. Verify service readiness in dependency order. For OMTS, confirm Gazebo models, ICON `ENABLED`, the camera, and the pose-service Pod. If the estimator started before its models and reports `NOT_FOUND`, install the missing DataAssets and [recreate that estimator instance](simulation-workflow.md#3-bind-model-assets-and-wait-for-the-service-listener). Wait for stable `1/1 Running` and the listener log after warmup, then [register the Lab estimator](simulation-workflow.md#4-register-the-workpiece-and-test-the-camera) or [restore the CNC estimator](cnc-omts-simulation.md#register-and-persist-the-cnc-workpiece-estimator) if its ID is absent.
+3. Verify service readiness in dependency order. For OMTS, confirm Gazebo models, ICON `ENABLED`, and the camera. Follow [the perception restoration order below](#restore-perception-from-existing-bundles) before running the app.
 4. Load the intended application config through the project's own parser. Check that the selected vision service, camera, estimator, tool, and scene frame names resolve against the active target. Confirm camera visibility and a plausible pose before motion when the view, workpiece, or prompt has changed.
 
 The pinned OMTS post-deployment checks include these commands.
@@ -80,6 +80,16 @@ inctl asset list --address=localhost:17080 --asset_types=data --output_type=id_v
 sudo k3s kubectl --request-timeout=8s -n app-resources get pod \
   rs-gazebo-simulator-0 rs-icon-0 rs-orbbec-camera-0 rs-nvidia-pose-estimator-service-0
 ```
+
+### Restore perception from existing bundles
+
+For the two pinned OMTS scenes, [restore the missing perception assets with one command](simulation-workflow.md#restore-perception-with-one-command). Use the following checks for manual recovery or to adapt the sequence to another scene.
+
+1. Use [the registry and bundle check](simulation-workflow.md#check-installed-assets-and-local-bundles) after the new scene is active. Inventory the three model IDs and the stock estimator named by the target YAML. Resolve the three Bazel bundle paths before deciding what needs a rebuild.
+2. [Install the missing model assets](simulation-workflow.md#register-missing-model-assets-from-local-bundles) in order from the local bundles. Verify each install and then all three IDs. If the pose service remains in `CrashLoopBackOff` with a missing-model `NOT_FOUND`, [recreate the estimator instance](simulation-workflow.md#3-bind-model-assets-and-wait-for-the-service-listener) after model registration. Wait for the new Pod, warmup, the listener log, and a ready endpoint. Keep an already healthy instance.
+3. If the target stock estimator is missing, use the [Lab BB-01 cuboid registration](simulation-workflow.md#4-register-the-workpiece-and-test-the-camera) or the [CNC estimator recipe](cnc-omts-simulation.md#register-and-persist-the-cnc-workpiece-estimator). For another scene, use its configured estimator and matching scene-object CAD. Confirm the saved estimator ID in the live registry before attempting a cycle.
+
+On 2026-12-08, the Lab BB-01 switch left the three model IDs and the Lab stock estimator absent. `UNAVAILABLE: no healthy upstream` came from an estimator Pod that was restarting on the first missing model ID, FoundationPose. Reusing all three local bundles, recreating the failed service, and registering the Lab `cuboid` estimator restored `1/1 Running` with zero restarts, `Server listening` on port 9090, a ready EndpointSlice, and the four expected asset IDs. This checkpoint verified asset registration and service startup. A separate operation verifies camera inference and the load/unload cycle.
 
 ## 5. Run and accept one cycle
 
