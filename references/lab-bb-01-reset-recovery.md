@@ -4,14 +4,9 @@ Use this for an already deployed Lab BB-01 workcell on the local simulation endp
 
 ## Order for the next run
 
-1. Reuse the existing scene when it is healthy. Confirm that Gazebo can query the workpiece and ICON reports `Operational Status: ENABLED`. If the last run failed, choose the matching diagnosis below before rerunning.
+1. Reuse the existing scene when it is healthy. If the last run failed, follow the [matching diagnosis](#diagnose-the-first-failed-stage). If you need to restore the initial Lab BB-01 scene, [use the coordinated reset](#choose-the-lab-bb-01-reset). [Verify ICON and the scene](#verify-icon-and-the-scene) before starting.
 2. Keep the Gazebo viewer connected. Start one Lab BB-01 cycle from the OMTS checkout.
 3. Verify a positive pose estimate and Executive `SUCCEEDED` for the new operation. Match both by the run time. The [cycle verification commands](simulation-workflow.md#6-run-and-verify-one-loadunload-cycle) show how to find the operation and its result.
-
-```bash
-GZ_PARTITION=intrinsic_sim timeout 8s gz model -m raw_stock_2x3x5 --pose
-timeout 8s inctl icon status --address=localhost:17080 --instance_name=icon
-```
 
 ```bash
 cd "${INTRINSIC_ROOT:-/data/Intrinsic}/src/intrinsic-omts"
@@ -77,15 +72,18 @@ timeout 6s ros2 run tf2_ros tf2_echo root orbbec_camera/body
 
 If the wrist is already aimed at the stock, the [standalone pose check](simulation-workflow.md#4-register-the-workpiece-and-test-the-camera) can test one capture without commanding motion. Require a positive `Total detections`. The full cycle moves to `root/view` before acquisition. Keep the existing estimator and thresholds while checking why the workpiece is absent from the image.
 
-## Recover the initial scene when the worlds disagree
+## Choose the Lab BB-01 reset
 
-Use the coordinated reset when the workpiece is absent from the expected view and the physical scene disagrees with the software world, or when the user requests a fresh copy of the initial scene. This discards scene changes made since deployment. Confirm the current operation has ended, then run the reset as a distinct authorized step.
+- **Gazebo's bottom Reset button** in **World Control**, next to the playback controls, sends a native Gazebo world-control request. It resets simulation time and the Gazebo scene. Intrinsic's belief world can still reflect the previous run. Gazebo may rebuild simulation plugins, which can interrupt ICON's connection to the simulated `ur_module`. [Gazebo reset API](https://gazebosim.org/api/sim/10/reset_simulation.html)
+- **`inctl world reset`** calls Intrinsic Conductor. Core restores the belief world used by planning and perception from the deployment's initial world, resets Gazebo from that scene, resumes world synchronization, and attempts to restart ICON. [Intrinsic world reset tutorial](https://github.com/intrinsic-ai/intrinsic-core/blob/20261022.0/developer_resources/learn/tutorials/cell_customization.md)
+
+Use **`inctl world reset` for Lab BB-01** when starting over from the deployed scene or recovering from a mismatch between the camera view and the belief world. This discards scene changes made since deployment. Confirm the current operation has ended, then run the reset as a distinct authorized step.
 
 ```bash
 inctl world reset --address=localhost:17080
 ```
 
-Wait for `Successfully reset worlds`. Core resets the belief world and starts Gazebo from the corresponding initial scene. It attempts to rebuild the ICON controller during the coordinated reset. Check the fresh ICON response and Gazebo scene before another cycle. If any check fails, use the matching branch above. These are the relevant simulation-service markers on the reference deployment.
+Wait for `Successfully reset worlds` and then [verify ICON and the scene](#verify-icon-and-the-scene). The command can succeed even if the ICON restart fails. To trace a slow or failed reset, look for the following simulation-service markers.
 
 ```bash
 sudo k3s kubectl --request-timeout=8s -n app-intrinsic-base logs deploy/world \
@@ -93,7 +91,16 @@ sudo k3s kubectl --request-timeout=8s -n app-intrinsic-base logs deploy/world \
   | rg 'ResetSimulation|Cloning sim world|Restarted ICON instance|Simulation reset was completed successfully|Starting SyncWorld session'
 ```
 
-Source references in the pinned Core checkout are the world reset command in `intrinsic_sdk/intrinsic/tools/inctl/cmd/world/reset.go`, the coordinated reset in `intrinsic/simulation/service/simulation_runtime.cc`, and the [world reset tutorial](https://github.com/intrinsic-ai/intrinsic-core/blob/20261022.0/developer_resources/learn/tutorials/cell_customization.md).
+The pinned Core checkout implements these steps in `intrinsic_sdk/intrinsic/tools/inctl/cmd/world/reset.go` and `intrinsic/simulation/service/simulation_runtime.cc`.
+
+### Verify ICON and the scene
+
+```bash
+timeout 8s inctl icon status --address=localhost:17080 --instance_name=icon
+GZ_PARTITION=intrinsic_sim timeout 8s gz model -m raw_stock_2x3x5 --pose
+```
+
+Start the next cycle after ICON reports `Operational Status: ENABLED` and Gazebo returns the workpiece pose. A status timeout during startup can clear once the simulator reconnects. If ICON remains `FAULTED` or its status call keeps timing out, [check the simulated hardware socket and controller logs](#icon-fault-or-a-silent-clear-faults-command) before retrying the cycle.
 
 ## Verified incident and recovery
 
