@@ -4,6 +4,8 @@ This workflow uses the default OMTS setup with the UR5e arm, CNC enclosure, and 
 
 ## Prepare the CNC cell
 
+To move from Lab BB-01 or another deployed scene, use the [workcell switching procedure](switch-workcells.md).
+
 Use the [fresh deployment runbook](fresh-deployment.md) to bring up Core. Install FoundationPose, FoundationStereo, and SAM 3 using [the model asset steps](simulation-workflow.md#1-prepare-the-three-perception-model-dataassets). For a fresh default CNC deployment, run the following from the OMTS checkout. On a working CNC deployment, proceed to the checks below.
 
 ```bash

@@ -4,6 +4,8 @@ Use this for an already deployed Lab BB-01 workcell on the local simulation endp
 
 ## Order for the next run
 
+To deploy a different workcell, use the [workcell switching procedure](switch-workcells.md).
+
 1. Reuse the existing scene when it is healthy. If the last run failed, follow the [matching diagnosis](#diagnose-the-first-failed-stage). If you need to restore the initial Lab BB-01 scene, [use the coordinated reset](#choose-the-lab-bb-01-reset). [Verify ICON and the scene](#verify-icon-and-the-scene) before starting.
 2. Keep the Gazebo viewer connected. Start one Lab BB-01 cycle from the OMTS checkout.
 3. Verify a positive pose estimate and Executive `SUCCEEDED` for the new operation. Match both by the run time. The [cycle verification commands](simulation-workflow.md#6-run-and-verify-one-loadunload-cycle) show how to find the operation and its result.

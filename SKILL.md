@@ -1,6 +1,6 @@
 ---
 name: intrinsic-core-deployment
-description: Deploy and troubleshoot Intrinsic Core and the Open Machine Tending Solution (OMTS) simulations on Ubuntu, including Lab BB-01 and the default CNC cell. Covers K3s and NVIDIA setup, model assets, Gazebo or RViz, verified load/unload cycles, and recovery after reboot, build, perception, or visualization failures.
+description: Deploy, switch, and troubleshoot Intrinsic Core and OMTS workcell simulations on Ubuntu, including Lab BB-01, the default CNC cell, and supported new scenes. Covers K3s, NVIDIA and model assets, Gazebo or RViz, verified cycles, and recovery from startup, build, perception, or visualization failures.
 ---
 
 # Intrinsic-Core-Deployment
@@ -13,6 +13,7 @@ Use the release-pinned Ubuntu runbooks to deploy, diagnose, and verify local OMT
 | --- | --- |
 | Empty host, fresh deployment, or install checklist | [Fresh Ubuntu deployment](references/fresh-deployment.md) |
 | Add perception, open the Gazebo or RViz client, verify detection, or run load/unload | [Perception, visualization, and OMTS cycle](references/simulation-workflow.md) |
+| Switch Lab BB-01, CNC, or another workcell and debug the transition | [Workcell switching and recovery](references/switch-workcells.md) |
 | Run the default CNC cell with a Schunk vise, recover stock detection, or verify a complete CNC cycle | [CNC OMTS simulation](references/cnc-omts-simulation.md) |
 | Resume Lab BB-01 after a reset, diagnose ICON faults or zero detections, or rerun a working cell | [Lab BB-01 reset and recovery](references/lab-bb-01-reset-recovery.md) |
 | Command failed, download stopped moving, K3s or Bazel reports an error, or storage is full | [Observed incidents and repairs](references/incidents.md) |

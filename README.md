@@ -12,6 +12,7 @@ Invoke it with `$intrinsic-core-deployment`. To install on another machine, plac
 | --- | --- |
 | Plan a fresh Ubuntu deployment | [Fresh deployment](references/fresh-deployment.md) |
 | Install perception assets, visualize, and run one cycle | [Simulation workflow](references/simulation-workflow.md) |
+| Switch between workcells or bring up a supported new scene | [Workcell switching and recovery](references/switch-workcells.md) |
 | Run the default CNC cell and verify load into and retrieval from the vise | [CNC OMTS simulation](references/cnc-omts-simulation.md) |
 | Diagnose a failure before retrying | [Incident catalog](references/incidents.md) |
 | Resume after reboot or capture a handoff | [Operations](references/operations.md) |
@@ -27,6 +28,7 @@ The reference combination was Ubuntu 24.04.4 amd64, Intrinsic Core `20261022.0`,
 
 - [从零部署](references/fresh-deployment.md)从系统准备开始，覆盖 K3s、GPU、Core 和 OMTS。
 - [感知与上下料](references/simulation-workflow.md)记录模型、估计器、可视化、完整循环和本次成功证据。
+- [工位切换与恢复](references/switch-workcells.md)覆盖 Lab BB-01、CNC 和新场景的部署、资产复查、单轮验收及故障定位。
 - [CNC 工位仿真](references/cnc-omts-simulation.md)记录估计器持久化、虎钳装料取回及单轮验收。
 - [故障排查](references/incidents.md)按现象查原因、修复命令和后续核验。
 - [重启与接续](references/operations.md)用于快检、网络诊断和交接记录。
