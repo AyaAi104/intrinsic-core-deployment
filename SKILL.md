@@ -13,6 +13,7 @@ Use the release-pinned Ubuntu runbooks to deploy, diagnose, and verify the local
 | --- | --- |
 | Empty host, fresh deployment, or install checklist | [Fresh Ubuntu deployment](references/fresh-deployment.md) |
 | Add perception, open the Gazebo or RViz client, verify detection, or run load/unload | [Perception, visualization, and OMTS cycle](references/simulation-workflow.md) |
+| Resume Lab BB-01 after a reset, diagnose ICON faults or zero detections, or rerun a working cell | [Lab BB-01 reset and recovery](references/lab-bb-01-reset-recovery.md) |
 | Command failed, download stopped moving, K3s or Bazel reports an error, or storage is full | [Observed incidents and repairs](references/incidents.md) |
 | Reboot, resume automation, choose a network path, or update handoff records | [Recovery, verification, and records](references/operations.md) |
 | Inspect earlier commands or map the original tracker to the runbook | [Historical command inventory](references/command-history.md) |

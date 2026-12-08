@@ -461,6 +461,8 @@ Logger warnings like `Attempting to log before logger initialized` and an OTLP e
 
 ### Fast diagnosis if the next cycle fails
 
+For the local Lab BB-01 sequence after a simulator reset, read [Lab BB-01 reset and recovery](lab-bb-01-reset-recovery.md). It covers the ICON socket, the actual wrist camera image, and the verified restart order.
+
 | Symptom | Check and next action |
 | --- | --- |
 | Bazel stops at `Computing main repo mapping`, fetches fail, or the CLI target never runs | Check elapsed time, Bazel process, and dependency logs. Follow [Incidents](incidents.md) for missing Go modules, archive hashes, TensorRT layers, and stale proxy entries. Keep caches. |
