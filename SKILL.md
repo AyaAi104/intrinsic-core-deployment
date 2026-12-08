@@ -1,11 +1,11 @@
 ---
 name: intrinsic-core-deployment
-description: Deploy and troubleshoot Intrinsic Core and the Open Machine Tending Solution (OMTS) Lab BB-01 simulation on Ubuntu, from a fresh K3s and NVIDIA setup through model assets, Gazebo or RViz, and a verified load/unload cycle. Also use to resume this stack after a reboot or recover from download, storage, build, perception, or visualization failures.
+description: Deploy and troubleshoot Intrinsic Core and the Open Machine Tending Solution (OMTS) simulations on Ubuntu, including Lab BB-01 and the default CNC cell. Covers K3s and NVIDIA setup, model assets, Gazebo or RViz, verified load/unload cycles, and recovery after reboot, build, perception, or visualization failures.
 ---
 
 # Intrinsic-Core-Deployment
 
-Use the release-pinned Ubuntu runbooks to deploy, diagnose, and verify the local OMTS Lab BB-01 simulation. The reference deployment used Ubuntu 24.04.4 amd64, Core `20261022.0`, OMTS `20261102.0`, Bazel `8.8.0`, and one NVIDIA GPU. The upstream getting-started guide names Ubuntu 26.04. The Ubuntu 24.04 adaptations were tested on the reference host with ROS 2 Jazzy. The Ubuntu 22.04 visualization route uses a separate Ubuntu 24.04 desktop or VM over SSH.
+Use the release-pinned Ubuntu runbooks to deploy, diagnose, and verify local OMTS simulations. The reference deployment used Ubuntu 24.04.4 amd64, Core `20261022.0`, OMTS `20261102.0`, Bazel `8.8.0`, and one NVIDIA GPU. The upstream getting-started guide names Ubuntu 26.04. The Ubuntu 24.04 adaptations were tested on the reference host with ROS 2 Jazzy. The Ubuntu 22.04 visualization route uses a separate Ubuntu 24.04 desktop or VM over SSH.
 
 ## Select the starting point
 
@@ -13,6 +13,7 @@ Use the release-pinned Ubuntu runbooks to deploy, diagnose, and verify the local
 | --- | --- |
 | Empty host, fresh deployment, or install checklist | [Fresh Ubuntu deployment](references/fresh-deployment.md) |
 | Add perception, open the Gazebo or RViz client, verify detection, or run load/unload | [Perception, visualization, and OMTS cycle](references/simulation-workflow.md) |
+| Run the default CNC cell with a Schunk vise, recover stock detection, or verify a complete CNC cycle | [CNC OMTS simulation](references/cnc-omts-simulation.md) |
 | Resume Lab BB-01 after a reset, diagnose ICON faults or zero detections, or rerun a working cell | [Lab BB-01 reset and recovery](references/lab-bb-01-reset-recovery.md) |
 | Command failed, download stopped moving, K3s or Bazel reports an error, or storage is full | [Observed incidents and repairs](references/incidents.md) |
 | Reboot, resume automation, choose a network path, or update handoff records | [Recovery, verification, and records](references/operations.md) |

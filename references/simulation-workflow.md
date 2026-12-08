@@ -383,6 +383,8 @@ ssh -NT -o ExitOnForwardFailure=yes \
 
 ## 6. Run and verify one load/unload cycle
 
+For the default CNC cell with the Schunk vise, follow [CNC OMTS simulation](cnc-omts-simulation.md) for its estimator and physical load/unload checks.
+
 Check that the active solution is the matching `lab_bb_01` simulation, Gazebo world discovery succeeds, and the estimator is registered. Open or switch to the visualizer first. From the OMTS checkout, submit one cycle. This command moves the local simulated arm, so keep optional jog and gripper smoke tests stopped.
 
 ```bash
